@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="古物商管理">
+<meta name="theme-color" content="#1a1a2e">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.svg">
+<title>古物商管理システム</title>
+<style>
+  :root {
+    --bg: #0f0f1a;
+    --bg2: #1a1a2e;
+    --bg3: #16213e;
+    --accent: #e94560;
+    --accent2: #0f3460;
+    --gold: #f0a500;
+    --text: #eaeaea;
+    --text2: #a0a0b0;
+    --card: #1e1e35;
+    --border: #2a2a45;
+    --success: #28a745;
+    --danger: #dc3545;
+    --tab-h: 60px;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+
+  /* Header */
+  #header { background: var(--bg2); padding: 12px 16px 8px; padding-top: calc(12px + env(safe-area-inset-top, 0px)); display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; }
+  #header h1 { font-size: 18px; font-weight: 700; color: var(--gold); letter-spacing: 0.5px; }
+  #header-sub { font-size: 11px; color: var(--text2); }
+
+  /* Tab bar */
+  #tabs { position: fixed; bottom: 0; left: 0; right: 0; background: var(--bg2); border-top: 1px solid var(--border); display: flex; z-index: 100; padding-bottom: var(--safe-bottom); }
+  .tab { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px 4px; cursor: pointer; color: var(--text2); font-size: 10px; gap: 3px; transition: color 0.2s; min-height: var(--tab-h); }
+  .tab.active { color: var(--gold); }
+  .tab-icon { font-size: 22px; line-height: 1; }
+
+  /* Pages */
+  #content { padding: 16px; padding-bottom: calc(var(--tab-h) + var(--safe-bottom) + 16px); }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* Cards */
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  .card-title { font-size: 12px; color: var(--text2); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .card-value { font-size: 28px; font-weight: 700; }
+  .card-value.gold { color: var(--gold); }
+  .card-value.accent { color: var(--accent); }
+
+  /* Stat grid */
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+
+  /* Buttons */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 18px; border-radius: 8px; border: none; cursor: pointer; font-size: 14px; font-weight: 600; transition: opacity 0.2s; }
+  .btn:active { opacity: 0.7; }
+  .btn-primary { background: var(--accent); color: white; }
+  .btn-gold { background: var(--gold); color: #000; }
+  .btn-secondary { background: var(--bg3); color: var(--text); border: 1px solid var(--border); }
+  .btn-danger { background: var(--danger); color: white; }
+  .btn-sm { padding: 6px 12px; font-size: 12px; }
+  .btn-full { width: 100%; }
+
+  /* Section header */
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .section-title { font-size: 16px; font-weight: 700; }
+
+  /* List items */
+  .list-item { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 8px; cursor: pointer; }
+  .list-item:active { opacity: 0.8; }
+  .item-name { font-size: 15px; font-weight: 600; margin-bottom: 3px; }
+  .item-sub { font-size: 12px; color: var(--text2); }
+  .item-price { font-size: 15px; font-weight: 700; color: var(--gold); }
+  .item-row { display: flex; justify-content: space-between; align-items: flex-start; }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; margin-top: 4px; }
+  .tag-buy { background: rgba(14, 165, 233, 0.2); color: #38bdf8; }
+  .tag-sell { background: rgba(233, 69, 96, 0.2); color: #f87171; }
+  .tag-stock { background: rgba(240, 165, 0, 0.2); color: var(--gold); }
+  .tag-sold { background: rgba(100,100,100,0.2); color: #888; }
+
+  /* Forms */
+  .form-group { margin-bottom: 14px; }
+  .form-label { font-size: 12px; color: var(--text2); margin-bottom: 5px; display: block; }
+  .form-input { width: 100%; background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; color: var(--text); font-size: 15px; outline: none; -webkit-appearance: none; }
+  .form-input:focus { border-color: var(--gold); }
+  select.form-input { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23888' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+  textarea.form-input { resize: vertical; min-height: 80px; }
+
+  /* Modal */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 200; display: flex; align-items: flex-end; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal { background: var(--bg2); border-radius: 20px 20px 0 0; width: 100%; max-height: 90vh; overflow-y: auto; padding: 20px 16px; padding-bottom: calc(20px + var(--safe-bottom)); transform: translateY(100%); transition: transform 0.3s; }
+  .modal-overlay.open .modal { transform: translateY(0); }
+  .modal-title { font-size: 18px; font-weight: 700; margin-bottom: 16px; }
+  .modal-handle { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 16px; }
+  .modal-actions { display: flex; gap: 8px; margin-top: 16px; }
+
+  /* Alert */
+  .alert { padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; font-size: 13px; }
+  .alert-info { background: rgba(14,165,233,0.15); border: 1px solid rgba(14,165,233,0.3); color: #38bdf8; }
+  .alert-warn { background: rgba(240,165,0,0.15); border: 1px solid rgba(240,165,0,0.3); color: var(--gold); }
+
+  /* Search */
+  .search-bar { display: flex; gap: 8px; margin-bottom: 12px; }
+  .search-input { flex: 1; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; color: var(--text); font-size: 14px; outline: none; }
+  .search-input:focus { border-color: var(--gold); }
+
+  /* Empty state */
+  .empty { text-align: center; padding: 40px 20px; color: var(--text2); }
+  .empty-icon { font-size: 48px; margin-bottom: 10px; }
+
+  /* Divider */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 12px 0; }
+
+  /* Detail row */
+  .detail-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .detail-row:last-child { border-bottom: none; }
+  .detail-label { color: var(--text2); }
+  .detail-value { font-weight: 500; text-align: right; max-width: 60%; }
+
+  /* Ledger */
+  .ledger-item { background: var(--card); border: 1px solid var(--border); border-left: 3px solid var(--gold); border-radius: 10px; padding: 12px 14px; margin-bottom: 8px; }
+  .ledger-no { font-size: 11px; color: var(--text2); margin-bottom: 4px; }
+
+  /* Loading */
+  .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Image picker */
+  .img-picker { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+  .img-thumb { position: relative; width: 80px; height: 80px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); flex-shrink: 0; }
+  .img-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .img-thumb-del { position: absolute; top: 2px; right: 2px; background: rgba(0,0,0,0.7); color: white; border: none; border-radius: 50%; width: 20px; height: 20px; font-size: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .img-add-btn { width: 80px; height: 80px; border-radius: 8px; border: 2px dashed var(--border); background: var(--bg3); display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; color: var(--text2); font-size: 11px; gap: 4px; }
+  .img-add-btn:active { opacity: 0.7; }
+  .img-add-icon { font-size: 24px; }
+  /* In list */
+  .item-img { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
+  .item-img-placeholder { width: 56px; height: 56px; border-radius: 8px; background: var(--bg3); display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+
+  /* AI scan button */
+  .ai-scan-bar { display: flex; gap: 8px; margin-bottom: 14px; }
+  .btn-ai { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: white; border: none; }
+  .btn-ai:active { opacity: 0.8; }
+  .ai-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 300; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+  .ai-spinner { width: 48px; height: 48px; border: 4px solid rgba(139,92,246,0.3); border-top-color: #8b5cf6; border-radius: 50%; animation: spin 0.9s linear infinite; }
+  .ai-status { color: white; font-size: 15px; }
+  .ai-result-box { background: rgba(99,102,241,0.15); border: 1px solid rgba(99,102,241,0.4); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; font-size: 13px; color: #a5b4fc; }
+
+  /* Profit indicator */
+  .profit { color: var(--success); }
+  .loss { color: var(--danger); }
+
+  /* Filter chips */
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .chip { padding: 5px 12px; border-radius: 20px; border: 1px solid var(--border); font-size: 12px; cursor: pointer; background: var(--card); }
+  .chip.active { background: var(--gold); color: #000; border-color: var(--gold); font-weight: 700; }
+</style>
+</head>
+<body>
+
+<div id="header">
+  <div>
+    <h1>⚖️ 古物商管理</h1>
+    <div id="header-sub"></div>
+  </div>
+  <div style="display:flex;gap:6px">
+    <button class="btn btn-sm btn-secondary" onclick="exportData()">📤</button>
+    <button class="btn btn-sm btn-ai" onclick="openSettings()">⚙️ AI設定</button>
+  </div>
+</div>
+
+<div id="content">
+  <!-- Dashboard -->
+  <div class="page active" id="page-dashboard">
+    <div class="stat-grid">
+      <div class="card">
+        <div class="card-title">在庫商品数</div>
+        <div class="card-value gold" id="stat-stock">0</div>
+      </div>
+      <div class="card">
+        <div class="card-title">顧客数</div>
+        <div class="card-value" id="stat-customers">0</div>
+      </div>
+      <div class="card">
+        <div class="card-title">今月売上</div>
+        <div class="card-value gold" id="stat-sales">¥0</div>
+      </div>
+      <div class="card">
+        <div class="card-title">今月粗利</div>
+        <div class="card-value" id="stat-profit">¥0</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">累計売上 / 仕入</div>
+      <div style="display:flex; gap:20px; margin-top:6px;">
+        <div><div class="card-title">総売上</div><div style="font-size:20px;font-weight:700;color:var(--gold)" id="stat-total-sales">¥0</div></div>
+        <div><div class="card-title">総仕入</div><div style="font-size:20px;font-weight:700" id="stat-total-buy">¥0</div></div>
+        <div><div class="card-title">総粗利</div><div style="font-size:20px;font-weight:700" id="stat-total-profit">¥0</div></div>
+      </div>
+    </div>
+    <div class="section-header">
+      <div class="section-title">最近の取引</div>
+      <button class="btn btn-sm btn-secondary" onclick="showTab('transactions')">すべて見る</button>
+    </div>
+    <div id="dashboard-recent"></div>
+  </div>
+
+  <!-- Items -->
+  <div class="page" id="page-items">
+    <div class="section-header">
+      <div class="section-title">商品一覧</div>
+      <button class="btn btn-primary btn-sm" onclick="openItemModal()">＋ 追加</button>
+    </div>
+    <div class="search-bar">
+      <input class="search-input" id="item-search" placeholder="商品名・カテゴリ検索..." oninput="renderItems()">
+    </div>
+    <div class="chips">
+      <div class="chip active" data-filter="all" onclick="setItemFilter(this,'all')">すべて</div>
+      <div class="chip" data-filter="在庫" onclick="setItemFilter(this,'在庫')">在庫あり</div>
+      <div class="chip" data-filter="売却済" onclick="setItemFilter(this,'売却済')">売却済</div>
+    </div>
+    <div id="items-list"></div>
+  </div>
+
+  <!-- Customers -->
+  <div class="page" id="page-customers">
+    <div class="section-header">
+      <div class="section-title">顧客・取引先</div>
+      <button class="btn btn-primary btn-sm" onclick="openCustomerModal()">＋ 追加</button>
+    </div>
+    <div class="search-bar">
+      <input class="search-input" id="customer-search" placeholder="氏名・電話番号検索..." oninput="renderCustomers()">
+    </div>
+    <div id="customers-list"></div>
+  </div>
+
+  <!-- Transactions -->
+  <div class="page" id="page-transactions">
+    <div class="section-header">
+      <div class="section-title">売買履歴</div>
+      <button class="btn btn-primary btn-sm" onclick="openTxModal()">＋ 記録</button>
+    </div>
+    <div class="chips">
+      <div class="chip active" data-filter="all" onclick="setTxFilter(this,'all')">すべて</div>
+      <div class="chip" data-filter="買取" onclick="setTxFilter(this,'買取')">買取</div>
+      <div class="chip" data-filter="販売" onclick="setTxFilter(this,'販売')">販売</div>
+    </div>
+    <div id="transactions-list"></div>
+  </div>
+
+  <!-- Ledger -->
+  <div class="page" id="page-ledger">
+    <div class="section-header">
+      <div class="section-title">古物台帳</div>
+      <button class="btn btn-sm btn-secondary" onclick="printLedger()">🖨️ 印刷用</button>
+    </div>
+    <div class="alert alert-warn">
+      📋 古物営業法第16条に基づく取引記録。買取・委託取引を記録してください。
+    </div>
+    <div id="ledger-list"></div>
+  </div>
+</div>
+
+<!-- Tab bar -->
+<div id="tabs">
+  <div class="tab active" onclick="showTab('dashboard')">
+    <div class="tab-icon">🏠</div>
+    <div>ホーム</div>
+  </div>
+  <div class="tab" onclick="showTab('items')">
+    <div class="tab-icon">📦</div>
+    <div>商品</div>
+  </div>
+  <div class="tab" onclick="showTab('customers')">
+    <div class="tab-icon">👥</div>
+    <div>顧客</div>
+  </div>
+  <div class="tab" onclick="showTab('transactions')">
+    <div class="tab-icon">💴</div>
+    <div>取引</div>
+  </div>
+  <div class="tab" onclick="showTab('ledger')">
+    <div class="tab-icon">📒</div>
+    <div>台帳</div>
+  </div>
+</div>
+
+<!-- Item Modal -->
+<div class="modal-overlay" id="item-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="item-modal-title">商品登録</div>
+    <div class="ai-scan-bar">
+      <button class="btn btn-ai btn-full" onclick="aiScan('item')">🤖 商品写真・書類からAI自動入力</button>
+    </div>
+    <div id="item-ai-result" style="display:none" class="ai-result-box"></div>
+    <div class="form-group">
+      <label class="form-label">商品名 *</label>
+      <input class="form-input" id="item-name" placeholder="例：ロレックス サブマリーナー">
+    </div>
+    <div class="form-group">
+      <label class="form-label">カテゴリ</label>
+      <select class="form-input" id="item-category">
+        <option>時計</option><option>貴金属・宝石</option><option>カメラ</option><option>バッグ</option>
+        <option>衣類・アパレル</option><option>骨董品</option><option>家電</option><option>楽器</option>
+        <option>スポーツ用品</option><option>美術品</option><option>その他</option>
+      </select>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="form-group">
+        <label class="form-label">仕入価格（円）</label>
+        <input class="form-input" id="item-buy-price" type="number" placeholder="0">
+      </div>
+      <div class="form-group">
+        <label class="form-label">販売価格（円）</label>
+        <input class="form-input" id="item-sell-price" type="number" placeholder="0">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">状態</label>
+      <select class="form-input" id="item-condition">
+        <option>未使用</option><option>美品</option><option>良品</option><option>並品</option><option>難あり</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">ステータス</label>
+      <select class="form-input" id="item-status">
+        <option>在庫</option><option>売却済</option><option>委託中</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">管理番号（任意）</label>
+      <input class="form-input" id="item-sku" placeholder="例：W-2024-001">
+    </div>
+    <div class="form-group">
+      <label class="form-label">メモ・特徴</label>
+      <textarea class="form-input" id="item-memo" placeholder="シリアル番号、傷の状態など"></textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">商品画像（複数可）</label>
+      <div class="img-picker" id="img-preview"></div>
+      <input type="file" id="img-input" accept="image/*" multiple style="display:none" onchange="handleImgInput(event)">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" style="flex:1" onclick="closeModal('item-modal')">キャンセル</button>
+      <button class="btn btn-gold" style="flex:2" onclick="saveItem()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Customer Modal -->
+<div class="modal-overlay" id="customer-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">顧客登録</div>
+    <div class="ai-scan-bar">
+      <button class="btn btn-ai btn-full" onclick="aiScan('customer')">🤖 免許証・マイナンバーカードをAIで読み取り</button>
+    </div>
+    <div id="customer-ai-result" style="display:none" class="ai-result-box"></div>
+    <div class="alert alert-info">📋 古物台帳記録に必要な情報を入力してください</div>
+    <div class="form-group">
+      <label class="form-label">氏名 *</label>
+      <input class="form-input" id="cust-name" placeholder="山田 太郎">
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="form-group">
+        <label class="form-label">生年月日</label>
+        <input class="form-input" id="cust-birth" type="date">
+      </div>
+      <div class="form-group">
+        <label class="form-label">職業</label>
+        <input class="form-input" id="cust-job" placeholder="会社員">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">住所</label>
+      <input class="form-input" id="cust-address" placeholder="東京都渋谷区...">
+    </div>
+    <div class="form-group">
+      <label class="form-label">電話番号</label>
+      <input class="form-input" id="cust-phone" type="tel" placeholder="090-0000-0000">
+    </div>
+    <div class="form-group">
+      <label class="form-label">本人確認書類</label>
+      <select class="form-input" id="cust-id-type">
+        <option>運転免許証</option><option>マイナンバーカード</option><option>パスポート</option>
+        <option>健康保険証</option><option>在留カード</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">証明書番号</label>
+      <input class="form-input" id="cust-id-no" placeholder="免許証番号など">
+    </div>
+    <div class="form-group">
+      <label class="form-label">区分</label>
+      <select class="form-input" id="cust-type">
+        <option>個人</option><option>業者</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">メモ</label>
+      <textarea class="form-input" id="cust-memo" placeholder="特記事項"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" style="flex:1" onclick="closeModal('customer-modal')">キャンセル</button>
+      <button class="btn btn-gold" style="flex:2" onclick="saveCustomer()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Transaction Modal -->
+<div class="modal-overlay" id="tx-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">取引記録</div>
+    <div class="ai-scan-bar">
+      <button class="btn btn-ai btn-full" onclick="aiScan('transaction')">🤖 伝票・請求書をAIで読み取り</button>
+    </div>
+    <div id="tx-ai-result" style="display:none" class="ai-result-box"></div>
+    <div class="form-group">
+      <label class="form-label">取引種別 *</label>
+      <select class="form-input" id="tx-type">
+        <option>買取</option><option>販売</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">取引日 *</label>
+      <input class="form-input" id="tx-date" type="date">
+    </div>
+    <div class="form-group">
+      <label class="form-label">商品</label>
+      <select class="form-input" id="tx-item">
+        <option value="">-- 商品を選択 --</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">顧客・取引先</label>
+      <select class="form-input" id="tx-customer">
+        <option value="">-- 顧客を選択 --</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">金額（円）*</label>
+      <input class="form-input" id="tx-price" type="number" placeholder="0">
+    </div>
+    <div class="form-group">
+      <label class="form-label">支払方法</label>
+      <select class="form-input" id="tx-payment">
+        <option>現金</option><option>銀行振込</option><option>クレジットカード</option><option>PayPay</option><option>その他</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">メモ</label>
+      <textarea class="form-input" id="tx-memo" placeholder="備考"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" style="flex:1" onclick="closeModal('tx-modal')">キャンセル</button>
+      <button class="btn btn-gold" style="flex:2" onclick="saveTransaction()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal-overlay" id="settings-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">⚙️ AI設定</div>
+    <div class="alert alert-info">
+      🤖 Anthropic APIキーを登録するとAI自動読み取り機能が使えます。<br>
+      キーは端末内にのみ保存されます。
+    </div>
+    <div class="form-group">
+      <label class="form-label">Anthropic APIキー</label>
+      <input class="form-input" id="settings-api-key" type="password" placeholder="sk-ant-...">
+    </div>
+    <div style="font-size:12px;color:var(--text2);margin-bottom:14px">
+      APIキーは <a href="https://console.anthropic.com" target="_blank" style="color:var(--gold)">console.anthropic.com</a> で取得できます。
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" style="flex:1" onclick="closeModal('settings-modal')">キャンセル</button>
+      <button class="btn btn-gold" style="flex:2" onclick="saveSettings()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- AI Scan Modal -->
+<div class="modal-overlay" id="ai-scan-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="ai-scan-title">📷 画像を選択</div>
+    <div id="ai-scan-preview" style="text-align:center;margin-bottom:14px"></div>
+    <div class="form-group">
+      <label class="form-label">読み取る画像を選択</label>
+      <input type="file" id="ai-scan-input" accept="image/*" capture="environment" style="display:none" onchange="onAiScanImageSelected(event)">
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-secondary" style="flex:1" onclick="document.getElementById('ai-scan-input').removeAttribute('capture');document.getElementById('ai-scan-input').click()">📁 ライブラリ</button>
+        <button class="btn btn-secondary" style="flex:1" onclick="document.getElementById('ai-scan-input').setAttribute('capture','environment');document.getElementById('ai-scan-input').click()">📷 カメラ</button>
+      </div>
+    </div>
+    <div id="ai-scan-actions" style="display:none">
+      <div class="modal-actions">
+        <button class="btn btn-secondary" style="flex:1" onclick="closeModal('ai-scan-modal')">キャンセル</button>
+        <button class="btn btn-ai" style="flex:2" onclick="runAiExtract()">🤖 AI解析を実行</button>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:center;margin-top:8px">
+      <button class="btn btn-secondary btn-sm" onclick="closeModal('ai-scan-modal')">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- AI Loading Overlay -->
+<div id="ai-loading" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:400;flex-direction:column;align-items:center;justify-content:center;gap:14px">
+  <div class="ai-spinner"></div>
+  <div class="ai-status" id="ai-loading-text">AIが画像を解析中...</div>
+</div>
+
+<!-- Detail Modal -->
+<div class="modal-overlay" id="detail-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="detail-title"></div>
+    <div id="detail-content"></div>
+    <div class="modal-actions" id="detail-actions"></div>
+  </div>
+</div>
+
+<script>
+// ===== IMAGE HANDLING =====
+let pendingImages = []; // [{dataUrl}]
+
+function renderImgPreview() {
+  const el = document.getElementById('img-preview');
+  if (!el) return;
+  el.innerHTML = pendingImages.map((img, i) => `
+    <div class="img-thumb">
+      <img src="${img}" alt="商品画像${i+1}">
+      <button class="img-thumb-del" onclick="removeImg(${i})">×</button>
+    </div>
+  `).join('') + `
+    <div class="img-add-btn" onclick="openImgPicker()">
+      <div class="img-add-icon">📷</div>
+      <div>追加</div>
+    </div>
+  `;
+}
+
+function openImgPicker() {
+  document.getElementById('img-input').click();
+}
+
+function removeImg(i) {
+  pendingImages.splice(i, 1);
+  renderImgPreview();
+}
+
+function handleImgInput(e) {
+  const files = Array.from(e.target.files);
+  let done = 0;
+  files.forEach(file => {
+    const reader = new FileReader();
+    reader.onload = ev => {
+      // Compress to max 800px
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const max = 800;
+        let w = img.width, h = img.height;
+        if (w > max || h > max) {
+          if (w > h) { h = Math.round(h * max / w); w = max; }
+          else { w = Math.round(w * max / h); h = max; }
+        }
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        pendingImages.push(canvas.toDataURL('image/jpeg', 0.75));
+        done++;
+        if (done === files.length) renderImgPreview();
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+  e.target.value = '';
+}
+
+// ===== DATA LAYER =====
+const DB = {
+  get: (key) => JSON.parse(localStorage.getItem('furyo_' + key) || '[]'),
+  set: (key, data) => localStorage.setItem('furyo_' + key, JSON.stringify(data)),
+  nextId: (key) => { const n = parseInt(localStorage.getItem('furyo_seq_' + key) || '0') + 1; localStorage.setItem('furyo_seq_' + key, n); return n; }
+};
+
+let items = DB.get('items');
+let customers = DB.get('customers');
+let transactions = DB.get('transactions');
+
+function save() {
+  DB.set('items', items);
+  DB.set('customers', customers);
+  DB.set('transactions', transactions);
+}
+
+// ===== NAVIGATION =====
+let currentTab = 'dashboard';
+let itemFilter = 'all';
+let txFilter = 'all';
+
+function showTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + tab).classList.add('active');
+  const tabs = ['dashboard','items','customers','transactions','ledger'];
+  document.querySelectorAll('.tab')[tabs.indexOf(tab)].classList.add('active');
+  renderAll();
+}
+
+function setItemFilter(el, f) {
+  itemFilter = f;
+  document.querySelectorAll('#page-items .chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  renderItems();
+}
+
+function setTxFilter(el, f) {
+  txFilter = f;
+  document.querySelectorAll('#page-transactions .chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  renderTransactions();
+}
+
+// ===== MODALS =====
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+});
+
+// ===== ITEMS =====
+let editingItemId = null;
+
+function openItemModal(id = null) {
+  editingItemId = id;
+  const item = id ? items.find(i => i.id === id) : null;
+  document.getElementById('item-modal-title').textContent = id ? '商品編集' : '商品登録';
+  document.getElementById('item-name').value = item?.name || '';
+  document.getElementById('item-category').value = item?.category || '時計';
+  document.getElementById('item-buy-price').value = item?.buyPrice || '';
+  document.getElementById('item-sell-price').value = item?.sellPrice || '';
+  document.getElementById('item-condition').value = item?.condition || '良品';
+  document.getElementById('item-status').value = item?.status || '在庫';
+  document.getElementById('item-sku').value = item?.sku || '';
+  document.getElementById('item-memo').value = item?.memo || '';
+  pendingImages = item?.images ? [...item.images] : [];
+  renderImgPreview();
+  openModal('item-modal');
+}
+
+function saveItem() {
+  const name = document.getElementById('item-name').value.trim();
+  if (!name) { alert('商品名を入力してください'); return; }
+  const item = {
+    id: editingItemId || DB.nextId('item'),
+    name,
+    category: document.getElementById('item-category').value,
+    buyPrice: parseInt(document.getElementById('item-buy-price').value) || 0,
+    sellPrice: parseInt(document.getElementById('item-sell-price').value) || 0,
+    condition: document.getElementById('item-condition').value,
+    status: document.getElementById('item-status').value,
+    sku: document.getElementById('item-sku').value.trim(),
+    memo: document.getElementById('item-memo').value.trim(),
+    images: [...pendingImages],
+    createdAt: editingItemId ? items.find(i => i.id === editingItemId)?.createdAt : new Date().toISOString()
+  };
+  if (editingItemId) {
+    items = items.map(i => i.id === editingItemId ? item : i);
+  } else {
+    items.push(item);
+  }
+  save();
+  closeModal('item-modal');
+  renderAll();
+}
+
+function deleteItem(id) {
+  if (!confirm('この商品を削除しますか？')) return;
+  items = items.filter(i => i.id !== id);
+  save();
+  closeModal('detail-modal');
+  renderAll();
+}
+
+function renderItems() {
+  const q = document.getElementById('item-search')?.value.toLowerCase() || '';
+  let list = items.filter(i => {
+    if (itemFilter !== 'all' && i.status !== itemFilter) return false;
+    if (q && !i.name.toLowerCase().includes(q) && !i.category.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  const el = document.getElementById('items-list');
+  if (!list.length) { el.innerHTML = '<div class="empty"><div class="empty-icon">📦</div><div>商品がありません</div></div>'; return; }
+  el.innerHTML = list.map(i => `
+    <div class="list-item" onclick="showItemDetail(${i.id})">
+      <div class="item-row" style="gap:10px">
+        ${i.images && i.images[0]
+          ? `<img class="item-img" src="${i.images[0]}" alt="">`
+          : `<div class="item-img-placeholder">📦</div>`}
+        <div style="flex:1;min-width:0">
+          <div class="item-name">${i.name}</div>
+          <div class="item-sub">${i.category} · ${i.condition}${i.sku ? ' · ' + i.sku : ''}</div>
+          <span class="tag ${i.status === '在庫' ? 'tag-stock' : 'tag-sold'}">${i.status}</span>
+        </div>
+        <div style="text-align:right;flex-shrink:0">
+          <div class="item-price">¥${i.sellPrice.toLocaleString()}</div>
+          <div class="item-sub">仕入: ¥${i.buyPrice.toLocaleString()}</div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function showItemDetail(id) {
+  const i = items.find(x => x.id === id);
+  document.getElementById('detail-title').textContent = i.name;
+  document.getElementById('detail-content').innerHTML = `
+    ${i.images && i.images.length ? `
+      <div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:10px">
+        ${i.images.map((src,idx) => `<img src="${src}" onclick="viewFullImg('${src}')" style="height:140px;border-radius:8px;object-fit:cover;flex-shrink:0;cursor:pointer">`).join('')}
+      </div>` : ''}
+    <div class="detail-row"><span class="detail-label">カテゴリ</span><span class="detail-value">${i.category}</span></div>
+    <div class="detail-row"><span class="detail-label">状態</span><span class="detail-value">${i.condition}</span></div>
+    <div class="detail-row"><span class="detail-label">ステータス</span><span class="detail-value">${i.status}</span></div>
+    <div class="detail-row"><span class="detail-label">仕入価格</span><span class="detail-value">¥${i.buyPrice.toLocaleString()}</span></div>
+    <div class="detail-row"><span class="detail-label">販売価格</span><span class="detail-value">¥${i.sellPrice.toLocaleString()}</span></div>
+    <div class="detail-row"><span class="detail-label">粗利</span><span class="detail-value ${i.sellPrice - i.buyPrice >= 0 ? 'profit' : 'loss'}">¥${(i.sellPrice - i.buyPrice).toLocaleString()}</span></div>
+    ${i.sku ? `<div class="detail-row"><span class="detail-label">管理番号</span><span class="detail-value">${i.sku}</span></div>` : ''}
+    ${i.memo ? `<div class="detail-row"><span class="detail-label">メモ</span><span class="detail-value">${i.memo}</span></div>` : ''}
+    <div class="detail-row"><span class="detail-label">登録日</span><span class="detail-value">${new Date(i.createdAt).toLocaleDateString('ja-JP')}</span></div>
+  `;
+  document.getElementById('detail-actions').innerHTML = `
+    <button class="btn btn-secondary" style="flex:1" onclick="closeModal('detail-modal')">閉じる</button>
+    <button class="btn btn-secondary" style="flex:1" onclick="closeModal('detail-modal');openItemModal(${id})">編集</button>
+    <button class="btn btn-danger" style="flex:1" onclick="deleteItem(${id})">削除</button>
+  `;
+  openModal('detail-modal');
+}
+
+// ===== CUSTOMERS =====
+let editingCustomerId = null;
+
+function openCustomerModal(id = null) {
+  editingCustomerId = id;
+  const c = id ? customers.find(x => x.id === id) : null;
+  document.getElementById('cust-name').value = c?.name || '';
+  document.getElementById('cust-birth').value = c?.birth || '';
+  document.getElementById('cust-job').value = c?.job || '';
+  document.getElementById('cust-address').value = c?.address || '';
+  document.getElementById('cust-phone').value = c?.phone || '';
+  document.getElementById('cust-id-type').value = c?.idType || '運転免許証';
+  document.getElementById('cust-id-no').value = c?.idNo || '';
+  document.getElementById('cust-type').value = c?.type || '個人';
+  document.getElementById('cust-memo').value = c?.memo || '';
+  openModal('customer-modal');
+}
+
+function saveCustomer() {
+  const name = document.getElementById('cust-name').value.trim();
+  if (!name) { alert('氏名を入力してください'); return; }
+  const c = {
+    id: editingCustomerId || DB.nextId('cust'),
+    name,
+    birth: document.getElementById('cust-birth').value,
+    job: document.getElementById('cust-job').value.trim(),
+    address: document.getElementById('cust-address').value.trim(),
+    phone: document.getElementById('cust-phone').value.trim(),
+    idType: document.getElementById('cust-id-type').value,
+    idNo: document.getElementById('cust-id-no').value.trim(),
+    type: document.getElementById('cust-type').value,
+    memo: document.getElementById('cust-memo').value.trim(),
+    createdAt: editingCustomerId ? customers.find(x => x.id === editingCustomerId)?.createdAt : new Date().toISOString()
+  };
+  if (editingCustomerId) {
+    customers = customers.map(x => x.id === editingCustomerId ? c : x);
+  } else {
+    customers.push(c);
+  }
+  save();
+  closeModal('customer-modal');
+  renderAll();
+}
+
+function deleteCustomer(id) {
+  if (!confirm('この顧客を削除しますか？')) return;
+  customers = customers.filter(c => c.id !== id);
+  save();
+  closeModal('detail-modal');
+  renderAll();
+}
+
+function renderCustomers() {
+  const q = document.getElementById('customer-search')?.value.toLowerCase() || '';
+  let list = customers.filter(c => {
+    if (q && !c.name.toLowerCase().includes(q) && !c.phone.includes(q)) return false;
+    return true;
+  });
+  const el = document.getElementById('customers-list');
+  if (!list.length) { el.innerHTML = '<div class="empty"><div class="empty-icon">👥</div><div>顧客がいません</div></div>'; return; }
+  el.innerHTML = list.map(c => {
+    const txCount = transactions.filter(t => t.customerId === c.id).length;
+    return `
+      <div class="list-item" onclick="showCustomerDetail(${c.id})">
+        <div class="item-row">
+          <div>
+            <div class="item-name">${c.name}</div>
+            <div class="item-sub">${c.type} · ${c.phone || '電話なし'}</div>
+          </div>
+          <div style="text-align:right">
+            <div class="item-sub">取引: ${txCount}件</div>
+            <div class="item-sub">${c.idType}</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function showCustomerDetail(id) {
+  const c = customers.find(x => x.id === id);
+  const txCount = transactions.filter(t => t.customerId === id).length;
+  document.getElementById('detail-title').textContent = c.name;
+  document.getElementById('detail-content').innerHTML = `
+    <div class="detail-row"><span class="detail-label">区分</span><span class="detail-value">${c.type}</span></div>
+    ${c.birth ? `<div class="detail-row"><span class="detail-label">生年月日</span><span class="detail-value">${c.birth}</span></div>` : ''}
+    ${c.job ? `<div class="detail-row"><span class="detail-label">職業</span><span class="detail-value">${c.job}</span></div>` : ''}
+    ${c.address ? `<div class="detail-row"><span class="detail-label">住所</span><span class="detail-value">${c.address}</span></div>` : ''}
+    ${c.phone ? `<div class="detail-row"><span class="detail-label">電話</span><span class="detail-value"><a href="tel:${c.phone}" style="color:var(--gold)">${c.phone}</a></span></div>` : ''}
+    <div class="detail-row"><span class="detail-label">本人確認</span><span class="detail-value">${c.idType}</span></div>
+    ${c.idNo ? `<div class="detail-row"><span class="detail-label">証明書番号</span><span class="detail-value">${c.idNo}</span></div>` : ''}
+    <div class="detail-row"><span class="detail-label">取引回数</span><span class="detail-value">${txCount}件</span></div>
+    ${c.memo ? `<div class="detail-row"><span class="detail-label">メモ</span><span class="detail-value">${c.memo}</span></div>` : ''}
+  `;
+  document.getElementById('detail-actions').innerHTML = `
+    <button class="btn btn-secondary" style="flex:1" onclick="closeModal('detail-modal')">閉じる</button>
+    <button class="btn btn-secondary" style="flex:1" onclick="closeModal('detail-modal');openCustomerModal(${id})">編集</button>
+    <button class="btn btn-danger" style="flex:1" onclick="deleteCustomer(${id})">削除</button>
+  `;
+  openModal('detail-modal');
+}
+
+// ===== TRANSACTIONS =====
+function openTxModal() {
+  document.getElementById('tx-date').value = new Date().toISOString().split('T')[0];
+  document.getElementById('tx-price').value = '';
+  document.getElementById('tx-memo').value = '';
+  // Populate selects
+  const itemSel = document.getElementById('tx-item');
+  itemSel.innerHTML = '<option value="">-- 商品を選択 --</option>' + items.map(i => `<option value="${i.id}">${i.name}</option>`).join('');
+  const custSel = document.getElementById('tx-customer');
+  custSel.innerHTML = '<option value="">-- 顧客を選択 --</option>' + customers.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+  openModal('tx-modal');
+}
+
+function saveTransaction() {
+  const date = document.getElementById('tx-date').value;
+  const price = parseInt(document.getElementById('tx-price').value);
+  if (!date || !price) { alert('日付と金額を入力してください'); return; }
+  const itemId = parseInt(document.getElementById('tx-item').value) || null;
+  const customerId = parseInt(document.getElementById('tx-customer').value) || null;
+  const tx = {
+    id: DB.nextId('tx'),
+    type: document.getElementById('tx-type').value,
+    date,
+    itemId,
+    customerId,
+    price,
+    payment: document.getElementById('tx-payment').value,
+    memo: document.getElementById('tx-memo').value.trim(),
+    createdAt: new Date().toISOString()
+  };
+  transactions.push(tx);
+  // Auto-update item status
+  if (itemId && tx.type === '販売') {
+    items = items.map(i => i.id === itemId ? {...i, status: '売却済'} : i);
+  }
+  save();
+  closeModal('tx-modal');
+  renderAll();
+}
+
+function deleteTx(id) {
+  if (!confirm('この取引記録を削除しますか？')) return;
+  transactions = transactions.filter(t => t.id !== id);
+  save();
+  closeModal('detail-modal');
+  renderAll();
+}
+
+function renderTransactions() {
+  let list = [...transactions].filter(t => txFilter === 'all' || t.type === txFilter).sort((a, b) => b.date.localeCompare(a.date));
+  const el = document.getElementById('transactions-list');
+  if (!list.length) { el.innerHTML = '<div class="empty"><div class="empty-icon">💴</div><div>取引記録がありません</div></div>'; return; }
+  el.innerHTML = list.map(t => {
+    const item = items.find(i => i.id === t.itemId);
+    const cust = customers.find(c => c.id === t.customerId);
+    return `
+      <div class="list-item" onclick="showTxDetail(${t.id})">
+        <div class="item-row">
+          <div>
+            <div class="item-name">${item?.name || t.memo || '商品未指定'}</div>
+            <div class="item-sub">${t.date} · ${cust?.name || '顧客未指定'} · ${t.payment}</div>
+            <span class="tag ${t.type === '買取' ? 'tag-buy' : 'tag-sell'}">${t.type}</span>
+          </div>
+          <div class="item-price">¥${t.price.toLocaleString()}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function showTxDetail(id) {
+  const t = transactions.find(x => x.id === id);
+  const item = items.find(i => i.id === t.itemId);
+  const cust = customers.find(c => c.id === t.customerId);
+  document.getElementById('detail-title').textContent = `${t.type}記録`;
+  document.getElementById('detail-content').innerHTML = `
+    <div class="detail-row"><span class="detail-label">種別</span><span class="detail-value">${t.type}</span></div>
+    <div class="detail-row"><span class="detail-label">日付</span><span class="detail-value">${t.date}</span></div>
+    <div class="detail-row"><span class="detail-label">商品</span><span class="detail-value">${item?.name || '–'}</span></div>
+    <div class="detail-row"><span class="detail-label">顧客</span><span class="detail-value">${cust?.name || '–'}</span></div>
+    <div class="detail-row"><span class="detail-label">金額</span><span class="detail-value">¥${t.price.toLocaleString()}</span></div>
+    <div class="detail-row"><span class="detail-label">支払方法</span><span class="detail-value">${t.payment}</span></div>
+    ${t.memo ? `<div class="detail-row"><span class="detail-label">メモ</span><span class="detail-value">${t.memo}</span></div>` : ''}
+  `;
+  document.getElementById('detail-actions').innerHTML = `
+    <button class="btn btn-secondary" style="flex:1" onclick="closeModal('detail-modal')">閉じる</button>
+    <button class="btn btn-danger" style="flex:1" onclick="deleteTx(${id})">削除</button>
+  `;
+  openModal('detail-modal');
+}
+
+// ===== LEDGER =====
+function renderLedger() {
+  const buyTx = transactions.filter(t => t.type === '買取').sort((a, b) => b.date.localeCompare(a.date));
+  const el = document.getElementById('ledger-list');
+  if (!buyTx.length) { el.innerHTML = '<div class="empty"><div class="empty-icon">📒</div><div>買取記録がありません</div></div>'; return; }
+  let no = buyTx.length;
+  el.innerHTML = buyTx.map(t => {
+    const item = items.find(i => i.id === t.itemId);
+    const cust = customers.find(c => c.id === t.customerId);
+    return `
+      <div class="ledger-item">
+        <div class="ledger-no">No. ${no--} · ${t.date}</div>
+        <div class="item-row">
+          <div>
+            <div class="item-name">${item?.name || t.memo || '–'}</div>
+            <div class="item-sub">${item?.category || '–'} · ${item?.condition || '–'}</div>
+            ${item?.memo ? `<div class="item-sub" style="font-size:11px;margin-top:2px">特徴: ${item.memo}</div>` : ''}
+          </div>
+          <div style="text-align:right">
+            <div class="item-price">¥${t.price.toLocaleString()}</div>
+          </div>
+        </div>
+        <hr class="divider" style="margin:8px 0">
+        <div class="item-sub">相手方: ${cust?.name || '–'} / ${cust?.address || '住所未登録'}</div>
+        <div class="item-sub">確認書類: ${cust?.idType || '–'} ${cust?.idNo ? '(' + cust.idNo + ')' : ''}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ===== DASHBOARD =====
+function renderDashboard() {
+  const now = new Date();
+  const thisMonth = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+  const stockCount = items.filter(i => i.status === '在庫').length;
+  const monthlySales = transactions.filter(t => t.type === '販売' && t.date.startsWith(thisMonth)).reduce((s, t) => s + t.price, 0);
+  const monthlyBuy = transactions.filter(t => t.type === '買取' && t.date.startsWith(thisMonth)).reduce((s, t) => s + t.price, 0);
+  const totalSales = transactions.filter(t => t.type === '販売').reduce((s, t) => s + t.price, 0);
+  const totalBuy = transactions.filter(t => t.type === '買取').reduce((s, t) => s + t.price, 0);
+  document.getElementById('stat-stock').textContent = stockCount + '点';
+  document.getElementById('stat-customers').textContent = customers.length + '人';
+  document.getElementById('stat-sales').textContent = '¥' + monthlySales.toLocaleString();
+  const monthProfit = monthlySales - monthlyBuy;
+  const profitEl = document.getElementById('stat-profit');
+  profitEl.textContent = '¥' + monthProfit.toLocaleString();
+  profitEl.className = 'card-value ' + (monthProfit >= 0 ? 'profit' : 'loss');
+  document.getElementById('stat-total-sales').textContent = '¥' + totalSales.toLocaleString();
+  document.getElementById('stat-total-buy').textContent = '¥' + totalBuy.toLocaleString();
+  const tp = totalSales - totalBuy;
+  const tpEl = document.getElementById('stat-total-profit');
+  tpEl.textContent = '¥' + tp.toLocaleString();
+  tpEl.className = tp >= 0 ? 'profit' : 'loss';
+
+  const recent = [...transactions].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
+  const el = document.getElementById('dashboard-recent');
+  if (!recent.length) { el.innerHTML = '<div class="empty" style="padding:20px"><div>取引記録がありません</div></div>'; return; }
+  el.innerHTML = recent.map(t => {
+    const item = items.find(i => i.id === t.itemId);
+    const cust = customers.find(c => c.id === t.customerId);
+    return `
+      <div class="list-item" onclick="showTxDetail(${t.id})">
+        <div class="item-row">
+          <div>
+            <div class="item-name">${item?.name || t.memo || '商品未指定'}</div>
+            <div class="item-sub">${t.date} · ${cust?.name || '–'}</div>
+            <span class="tag ${t.type === '買取' ? 'tag-buy' : 'tag-sell'}">${t.type}</span>
+          </div>
+          <div class="item-price">¥${t.price.toLocaleString()}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ===== EXPORT =====
+function exportData() {
+  const data = { items, customers, transactions, exportedAt: new Date().toISOString() };
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `furyo-backup-${new Date().toISOString().split('T')[0]}.json`;
+  a.click();
+}
+
+function printLedger() {
+  window.print();
+}
+
+// ===== RENDER ALL =====
+function renderAll() {
+  renderDashboard();
+  renderItems();
+  renderCustomers();
+  renderTransactions();
+  renderLedger();
+  document.getElementById('header-sub').textContent = `商品${items.length}点 · 顧客${customers.length}人`;
+}
+
+renderAll();
+
+// ===== SETTINGS =====
+function openSettings() {
+  document.getElementById('settings-api-key').value = localStorage.getItem('furyo_api_key') || '';
+  openModal('settings-modal');
+}
+function saveSettings() {
+  const key = document.getElementById('settings-api-key').value.trim();
+  if (key) localStorage.setItem('furyo_api_key', key);
+  else localStorage.removeItem('furyo_api_key');
+  closeModal('settings-modal');
+  alert('設定を保存しました');
+}
+function getApiKey() { return localStorage.getItem('furyo_api_key') || ''; }
+
+// ===== AI SCAN =====
+let aiScanMode = ''; // 'item' | 'customer' | 'transaction'
+let aiScanImageData = ''; // base64 jpeg
+
+const AI_PROMPTS = {
+  item: `この画像は古物商の商品写真または商品書類です。以下の情報を日本語でJSON形式で抽出してください。
+見つからない項目は空文字にしてください。
+{
+  "name": "商品名（ブランド名+型番など具体的に）",
+  "category": "カテゴリ（時計/貴金属・宝石/カメラ/バッグ/衣類・アパレル/骨董品/家電/楽器/スポーツ用品/美術品/その他 から選ぶ）",
+  "condition": "状態（未使用/美品/良品/並品/難あり から選ぶ）",
+  "sku": "管理番号またはシリアル番号",
+  "memo": "特徴・付属品・傷の状態など",
+  "buyPrice": "仕入価格（数字のみ、不明なら0）",
+  "sellPrice": "販売価格（数字のみ、不明なら0）"
+}
+JSONのみ返してください。`,
+
+  customer: `この画像は本人確認書類（運転免許証・マイナンバーカード・パスポート等）です。以下の情報を日本語でJSON形式で抽出してください。
+個人情報保護のため正確に読み取ってください。見つからない項目は空文字にしてください。
+{
+  "name": "氏名",
+  "birth": "生年月日（YYYY-MM-DD形式）",
+  "address": "住所",
+  "idType": "書類種別（運転免許証/マイナンバーカード/パスポート/健康保険証/在留カード から選ぶ）",
+  "idNo": "証明書番号・免許証番号",
+  "job": ""
+}
+JSONのみ返してください。`,
+
+  transaction: `この画像は買取伝票・請求書・領収書等の書類です。以下の情報を日本語でJSON形式で抽出してください。
+見つからない項目は空文字にしてください。
+{
+  "type": "取引種別（買取/販売 から選ぶ）",
+  "date": "取引日（YYYY-MM-DD形式、不明なら今日の日付）",
+  "price": "金額（数字のみ）",
+  "payment": "支払方法（現金/銀行振込/クレジットカード/PayPay/その他 から選ぶ）",
+  "itemName": "商品名",
+  "memo": "備考・特記事項"
+}
+JSONのみ返してください。`
+};
+
+function aiScan(mode) {
+  if (!getApiKey()) {
+    if (confirm('AIの利用にはAPIキーが必要です。設定画面を開きますか？')) openSettings();
+    return;
+  }
+  aiScanMode = mode;
+  aiScanImageData = '';
+  document.getElementById('ai-scan-preview').innerHTML = '';
+  document.getElementById('ai-scan-actions').style.display = 'none';
+  const titles = { item: '📷 商品画像・書類を選択', customer: '📷 本人確認書類を選択', transaction: '📷 伝票・請求書を選択' };
+  document.getElementById('ai-scan-title').textContent = titles[mode];
+  openModal('ai-scan-modal');
+}
+
+function onAiScanImageSelected(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    // Compress
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const max = 1024;
+      let w = img.width, h = img.height;
+      if (w > max || h > max) {
+        if (w > h) { h = Math.round(h * max / w); w = max; }
+        else { w = Math.round(w * max / h); h = max; }
+      }
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      aiScanImageData = canvas.toDataURL('image/jpeg', 0.85).split(',')[1];
+      document.getElementById('ai-scan-preview').innerHTML =
+        `<img src="data:image/jpeg;base64,${aiScanImageData}" style="max-width:100%;max-height:200px;border-radius:8px;border:1px solid var(--border)">`;
+      document.getElementById('ai-scan-actions').style.display = 'block';
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+  e.target.value = '';
+}
+
+async function runAiExtract() {
+  if (!aiScanImageData) return;
+  closeModal('ai-scan-modal');
+  // Show loading
+  const loadingEl = document.getElementById('ai-loading');
+  loadingEl.style.display = 'flex';
+  document.getElementById('ai-loading-text').textContent = 'AIが画像を解析中...';
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': getApiKey(),
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-haiku-4-5-20251001',
+        max_tokens: 512,
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: aiScanImageData } },
+            { type: 'text', text: AI_PROMPTS[aiScanMode] }
+          ]
+        }]
+      })
+    });
+
+    if (!resp.ok) {
+      const err = await resp.json();
+      throw new Error(err.error?.message || 'APIエラー');
+    }
+
+    const data = await resp.json();
+    const text = data.content[0].text;
+    // Extract JSON
+    const jsonMatch = text.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) throw new Error('JSONを取得できませんでした');
+    const parsed = JSON.parse(jsonMatch[0]);
+    loadingEl.style.display = 'none';
+    applyAiResult(aiScanMode, parsed);
+
+  } catch (err) {
+    loadingEl.style.display = 'none';
+    alert('AI解析エラー: ' + err.message);
+  }
+}
+
+function applyAiResult(mode, data) {
+  if (mode === 'item') {
+    if (data.name) document.getElementById('item-name').value = data.name;
+    if (data.category) document.getElementById('item-category').value = data.category;
+    if (data.condition) document.getElementById('item-condition').value = data.condition;
+    if (data.sku) document.getElementById('item-sku').value = data.sku;
+    if (data.memo) document.getElementById('item-memo').value = data.memo;
+    if (data.buyPrice) document.getElementById('item-buy-price').value = data.buyPrice;
+    if (data.sellPrice) document.getElementById('item-sell-price').value = data.sellPrice;
+    const res = document.getElementById('item-ai-result');
+    res.style.display = 'block';
+    res.textContent = `✅ AI読み取り完了: ${data.name || '–'} / ${data.category || '–'} / ${data.condition || '–'}`;
+    openModal('item-modal');
+  } else if (mode === 'customer') {
+    if (data.name) document.getElementById('cust-name').value = data.name;
+    if (data.birth) document.getElementById('cust-birth').value = data.birth;
+    if (data.address) document.getElementById('cust-address').value = data.address;
+    if (data.idType) document.getElementById('cust-id-type').value = data.idType;
+    if (data.idNo) document.getElementById('cust-id-no').value = data.idNo;
+    if (data.job) document.getElementById('cust-job').value = data.job;
+    const res = document.getElementById('customer-ai-result');
+    res.style.display = 'block';
+    res.textContent = `✅ AI読み取り完了: ${data.name || '–'} / ${data.address || '–'}`;
+    openModal('customer-modal');
+  } else if (mode === 'transaction') {
+    if (data.type) document.getElementById('tx-type').value = data.type;
+    if (data.date) document.getElementById('tx-date').value = data.date;
+    if (data.price) document.getElementById('tx-price').value = data.price;
+    if (data.payment) document.getElementById('tx-payment').value = data.payment;
+    if (data.memo || data.itemName) document.getElementById('tx-memo').value = [data.itemName, data.memo].filter(Boolean).join(' / ');
+    const res = document.getElementById('tx-ai-result');
+    res.style.display = 'block';
+    res.textContent = `✅ AI読み取り完了: ${data.type || '–'} / ¥${Number(data.price||0).toLocaleString()} / ${data.date || '–'}`;
+    openModal('tx-modal');
+  }
+}
+
+// ===== FULL IMAGE VIEWER =====
+function viewFullImg(src) {
+  const ov = document.createElement('div');
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.95);z-index:999;display:flex;align-items:center;justify-content:center';
+  ov.innerHTML = `<img src="${src}" style="max-width:100%;max-height:100%;object-fit:contain">`;
+  ov.onclick = () => document.body.removeChild(ov);
+  document.body.appendChild(ov);
+}
+
+// ===== PWA =====
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+
+<style>
+@media print {
+  #header, #tabs, #page-dashboard, #page-items, #page-customers, #page-transactions { display: none !important; }
+  #page-ledger { display: block !important; padding: 0; }
+  .modal-overlay { display: none !important; }
+  body { background: white; color: black; }
+  .ledger-item { border: 1px solid #999; background: white; color: black; }
+  .item-sub, .ledger-no { color: #444; }
+  .item-price { color: black; }
+}
+</style>
+</body>
+</html>
